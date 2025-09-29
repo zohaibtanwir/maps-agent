@@ -1,0 +1,31 @@
+{
+  "name": "@maps-chatbot/backend",
+  "version": "1.0.0",
+  "description": "FastAPI backend for Maps Chatbot Webapp",
+  "private": true,
+  "scripts": {
+    "dev": "python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000",
+    "start": "python -m uvicorn main:app --host 0.0.0.0 --port 8000",
+    "test": "python -m pytest tests/ -v",
+    "test:coverage": "python -m pytest tests/ --cov=. --cov-report=html",
+    "lint": "python -m flake8 . && python -m black --check .",
+    "lint:fix": "python -m black . && python -m isort .",
+    "type-check": "python -m mypy .",
+    "clean": "rm -rf __pycache__ .pytest_cache .coverage htmlcov",
+    "setup": "pip install -r requirements.txt && pip install -r requirements-dev.txt",
+    "migrate": "alembic upgrade head",
+    "migrate:create": "alembic revision --autogenerate -m",
+    "migrate:downgrade": "alembic downgrade -1"
+  },
+  "engines": {
+    "python": ">=3.11"
+  },
+  "keywords": [
+    "fastapi",
+    "python",
+    "api",
+    "maps",
+    "claude",
+    "postgresql"
+  ]
+}

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maps Chatbot - Test Interface</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto p-4 max-w-4xl">
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h1 class="text-2xl font-bold text-center mb-6 text-gray-800">
+                🗺️ Maps Chatbot Assistant - DEBUG MODE
+            </h1>
+
+            <div class="h-96 border border-gray-300 rounded-lg flex flex-col">
+                <!-- Messages Container -->
+                <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-4">
+                    <div class="text-center text-gray-500 text-sm">
+                        Welcome! Start chatting with the Maps Assistant.
+                    </div>
+                </div>
+
+                <!-- Input Container -->
+                <div class="border-t border-gray-300 p-4">
+                    <div class="flex gap-2">
+                        <input
+                            type="text"
+                            id="messageInput"
+                            placeholder="Type a message (try: hello, help, directions)..."
+                            class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            onkeypress="handleKeyPress(event)"
+                        >
+                        <button
+                            onclick="sendMessage()"
+                            class="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                            Send
+                        </button>
+                    </div>
+                    <div id="connectionStatus" class="text-sm text-gray-500 mt-2">
+                        Connecting to backend...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Debug Information -->
+            <div class="mt-4 bg-gray-100 p-4 rounded-lg">
+                <h3 class="font-bold mb-2">Debug Information:</h3>
+                <div id="debugInfo" class="text-sm text-gray-700">
+                    <div>Backend: <span id="backendStatus">Checking...</span></div>
+                    <div>WebSocket: <span id="wsStatus">Not connected</span></div>
+                    <div>Last Message: <span id="lastMessage">None</span></div>
+                    <div>Message Count: <span id="messageCount">0</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let websocket = null;
+        let isConnected = false;
+        let messageCount = 0;
+        let userLocation = null;
+
+        // Debug logging
+        function debugLog(message) {
+            console.log('[DEBUG]', message);
+            document.getElementById('lastMessage').textContent = message;
+        }
+
+        // Initialize WebSocket connection
+        function initWebSocket() {
+            debugLog('Initializing WebSocket connection...');
+
+            try {
+                websocket = new WebSocket('ws://localhost:8000/ws/chat');
+                document.getElementById('wsStatus').textContent = 'Connecting...';
+
+                websocket.onopen = function(event) {
+                    isConnected = true;
+                    updateConnectionStatus('Connected to backend ✅', 'text-green-600');
+                    document.getElementById('wsStatus').textContent = 'Connected';
+                    debugLog('WebSocket connected successfully');
+                };
+
+                websocket.onmessage = function(event) {
+                    debugLog('Received message: ' + event.data);
+                    try {
+                        // Remove loading indicator when we receive a response
+                        removeLoadingIndicator();
+
+                        const message = JSON.parse(event.data);
+                        addMessage(message.content, 'bot');
+                        messageCount++;
+                        document.getElementById('messageCount').textContent = messageCount;
+                    } catch (e) {
+                        debugLog('Error parsing message: ' + e.message);
+                        // Remove loading indicator on error too
+                        removeLoadingIndicator();
+                    }
+                };
+
+                websocket.onclose = function(event) {
+                    isConnected = false;
+                    updateConnectionStatus('Disconnected ❌ - Trying to reconnect...', 'text-red-600');
+                    document.getElementById('wsStatus').textContent = 'Disconnected';
+                    debugLog('WebSocket disconnected, code: ' + event.code);
+
+                    // Try to reconnect after 3 seconds
+                    setTimeout(initWebSocket, 3000);
+                };
+
+                websocket.onerror = function(error) {
+                    debugLog('WebSocket error: ' + error);
+                    updateConnectionStatus('Connection error ❌', 'text-red-600');
+                    document.getElementById('wsStatus').textContent = 'Error';
+                };
+
+            } catch (error) {
+                debugLog('Failed to create WebSocket: ' + error.message);
+                updateConnectionStatus('Failed to connect ❌', 'text-red-600');
+                document.getElementById('wsStatus').textContent = 'Failed';
+            }
+        }
+
+        // Update connection status
+        function updateConnectionStatus(message, className) {
+            const statusEl = document.getElementById('connectionStatus');
+            statusEl.textContent = message;
+            statusEl.className = `text-sm mt-2 ${className}`;
+        }
+
+        // Get user's current location
+        function getUserLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        userLocation = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        };
+                        debugLog('Location obtained: ' + JSON.stringify(userLocation));
+                        updateConnectionStatus('Location enabled ✅', 'text-green-600');
+                    },
+                    function(error) {
+                        debugLog('Location error: ' + error.message);
+                        updateConnectionStatus('Location disabled ❌', 'text-yellow-600');
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 300000 // 5 minutes
+                    }
+                );
+            } else {
+                debugLog('Geolocation not supported');
+                updateConnectionStatus('Geolocation not supported ❌', 'text-red-600');
+            }
+        }
+
+        // Convert Markdown to HTML
+        function formatMarkdown(text) {
+            // Convert **bold** to <strong>
+            text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+            // Convert Markdown links [text](url) to HTML links with improved regex
+            // This pattern handles URLs with complex query parameters and encoded characters
+            text = text.replace(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g, function(match, linkText, url) {
+                return '<a href="' + url + '" target="_blank" class="text-blue-600 underline hover:text-blue-800">' + linkText + '</a>';
+            });
+
+            // Convert line breaks to <br> but preserve double line breaks for spacing
+            text = text.replace(/\n\n/g, '<br><br>');
+            text = text.replace(/\n/g, '<br>');
+
+            // Convert remaining bare URLs to clickable links (fallback)
+            text = text.replace(/(https?:\/\/[^\s\]]+)/g, function(match, url) {
+                // Don't convert if it's already part of a markdown link
+                return '<a href="' + url + '" target="_blank" class="text-blue-600 underline">' + url + '</a>';
+            });
+
+            return text;
+        }
+
+        // Add message to chat
+        function addMessage(content, sender) {
+            const messagesEl = document.getElementById('messages');
+            const messageEl = document.createElement('div');
+
+            if (sender === 'user') {
+                messageEl.className = 'flex justify-end';
+                messageEl.innerHTML = `
+                    <div class="bg-blue-500 text-white px-4 py-2 rounded-lg max-w-xs lg:max-w-md">
+                        ${content}
+                    </div>
+                `;
+            } else {
+                // Format bot messages with Markdown rendering
+                const formattedContent = formatMarkdown(content);
+                messageEl.className = 'flex justify-start';
+                messageEl.innerHTML = `
+                    <div class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg max-w-xs lg:max-w-md">
+                        ${formattedContent}
+                    </div>
+                `;
+            }
+
+            messagesEl.appendChild(messageEl);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+            return messageEl;
+        }
+
+        // Add loading indicator
+        function addLoadingIndicator() {
+            const messagesEl = document.getElementById('messages');
+            const loadingEl = document.createElement('div');
+            loadingEl.id = 'loading-indicator';
+            loadingEl.className = 'flex justify-start';
+            loadingEl.innerHTML = `
+                <div class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg max-w-xs lg:max-w-md flex items-center space-x-2">
+                    <div class="flex space-x-1">
+                        <div class="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style="animation-delay: 0ms"></div>
+                        <div class="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style="animation-delay: 150ms"></div>
+                        <div class="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style="animation-delay: 300ms"></div>
+                    </div>
+                    <span class="text-sm text-gray-600">Zohaib is thinking...</span>
+                </div>
+            `;
+            messagesEl.appendChild(loadingEl);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+            return loadingEl;
+        }
+
+        // Remove loading indicator
+        function removeLoadingIndicator() {
+            const loadingEl = document.getElementById('loading-indicator');
+            if (loadingEl) {
+                loadingEl.remove();
+            }
+        }
+
+        // Send message
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+
+            if (!message) {
+                debugLog('Empty message, not sending');
+                return;
+            }
+
+            if (!isConnected) {
+                alert('Not connected to backend. Please wait for connection.');
+                debugLog('Attempted to send message while not connected');
+                return;
+            }
+
+            debugLog('Sending message: ' + message);
+
+            // Add user message to chat
+            addMessage(message, 'user');
+
+            // Show loading indicator
+            addLoadingIndicator();
+
+            // Send to backend with location data if available
+            const messageData = {
+                type: 'message',
+                content: message,
+                timestamp: new Date().toISOString(),
+                location: userLocation // Include user location if available
+            };
+
+            try {
+                websocket.send(JSON.stringify(messageData));
+                debugLog('Message sent successfully');
+            } catch (e) {
+                debugLog('Error sending message: ' + e.message);
+                // Remove loading indicator on error
+                removeLoadingIndicator();
+            }
+
+            // Clear input
+            input.value = '';
+        }
+
+        // Handle Enter key
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Check backend status
+        async function checkBackendStatus() {
+            try {
+                const response = await fetch('http://localhost:8000/health');
+                if (response.ok) {
+                    document.getElementById('backendStatus').textContent = 'Running ✅';
+                } else {
+                    document.getElementById('backendStatus').textContent = 'Error ❌';
+                }
+            } catch (e) {
+                document.getElementById('backendStatus').textContent = 'Not available ❌';
+            }
+        }
+
+        // Initialize on page load
+        window.onload = function() {
+            debugLog('Page loaded, initializing...');
+            checkBackendStatus();
+            initWebSocket();
+            getUserLocation(); // Request location permission on load
+        };
+    </script>
+</body>
+</html>

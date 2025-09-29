@@ -1,0 +1,53 @@
+{
+  "name": "maps-chatbot",
+  "version": "1.0.0",
+  "description": "A conversational maps assistant that provides intelligent location-based services through natural language interactions",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:frontend": "npm run dev --workspace=apps/frontend",
+    "dev:backend": "npm run dev --workspace=apps/backend",
+    "build": "npm run build --workspaces",
+    "build:frontend": "npm run build --workspace=apps/frontend",
+    "build:backend": "npm run build --workspace=apps/backend",
+    "test": "npm run test --workspaces",
+    "test:frontend": "npm run test --workspace=apps/frontend",
+    "test:backend": "npm run test --workspace=apps/backend",
+    "lint": "npm run lint --workspaces",
+    "lint:fix": "npm run lint:fix --workspaces",
+    "clean": "npm run clean --workspaces && rm -rf node_modules",
+    "install:all": "npm install",
+    "docker:dev": "docker-compose -f tools/docker/docker-compose.dev.yml up --build",
+    "docker:down": "docker-compose -f tools/docker/docker-compose.dev.yml down",
+    "setup": "npm install && npm run setup --workspaces"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "@types/node": "^20.8.0",
+    "typescript": "^5.2.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "keywords": [
+    "maps",
+    "chatbot",
+    "ai",
+    "location",
+    "navigation",
+    "claude",
+    "fastapi",
+    "react"
+  ],
+  "author": "Maps Chatbot Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/maps-chatbot.git"
+  }
+}

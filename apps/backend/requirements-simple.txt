@@ -1,0 +1,9 @@
+# Simplified requirements for quick testing
+fastapi
+uvicorn[standard]
+anthropic
+python-multipart
+python-dotenv
+pydantic[email]
+websockets
+httpx

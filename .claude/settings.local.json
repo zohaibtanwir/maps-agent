@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir:*)",
+      "Bash(npx create-react-app:*)",
+      "Bash(tree:*)",
+      "Bash(rm:*)",
+      "Bash(npm audit:*)",
+      "Bash(npm install:*)",
+      "Bash(npx tailwindcss init:*)",
+      "Bash(npm create:*)",
+      "Bash(chmod:*)",
+      "Bash(npm run:*)",
+      "Bash(npm uninstall:*)",
+      "Bash(timeout 10s npm run dev)",
+      "Bash(python -m pip:*)",
+      "Bash(pip install:*)",
+      "Bash(python:*)",
+      "Bash(curl:*)",
+      "Bash(npx create-vite:*)",
+      "Bash(open /Users/zohaibtanwir/projects/maps-agent/simple-chat.html)",
+      "Bash(open /Users/zohaibtanwir/projects/maps-agent/test-chat.html)",
+      "Bash(node:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

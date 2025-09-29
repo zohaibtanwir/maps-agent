@@ -1,0 +1,24 @@
+# Simplified requirements without database dependencies
+# Core FastAPI and Web Framework
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+python-multipart>=0.0.6
+
+# LLM Integration (Optional - enable when API keys are available)
+# anthropic>=0.7.8
+
+# HTTP Client
+httpx>=0.25.2
+
+# Configuration Management
+python-dotenv>=1.0.0
+pydantic[email]>=2.5.0
+
+# WebSocket Support
+websockets>=12.0
+
+# Utilities
+python-dateutil>=2.8.2
+
+# Performance and Serialization
+# orjson>=3.9.10  # Optional for better JSON performance

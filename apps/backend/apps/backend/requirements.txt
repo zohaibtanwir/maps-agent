@@ -1,0 +1,54 @@
+# FastAPI and ASGI server
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+
+# Claude LLM integration
+anthropic==0.7.8
+
+# Database and ORM
+sqlalchemy[asyncio]==2.0.23
+asyncpg==0.29.0
+alembic==1.12.1
+
+# PostGIS support
+geoalchemy2==0.14.2
+
+# Redis for caching
+redis[hiredis]==5.0.1
+
+# HTTP client for external APIs
+httpx==0.25.2
+
+# Environment and configuration
+python-dotenv==1.0.0
+pydantic-settings==2.1.0
+
+# WebSocket support
+websockets==12.0
+
+# CORS middleware
+fastapi-cors==0.0.6
+
+# Date and time handling
+python-dateutil==2.8.2
+
+# JSON handling
+orjson==3.9.10
+
+# Logging
+structlog==23.2.0
+
+# Rate limiting
+slowapi==0.1.9
+
+# Background tasks
+celery[redis]==5.3.4
+
+# Data validation
+pydantic[email]==2.5.0
+
+# Security
+cryptography==41.0.8
+passlib[bcrypt]==1.7.4
+python-jose[cryptography]==3.3.0
